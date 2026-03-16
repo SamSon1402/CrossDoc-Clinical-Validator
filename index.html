@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CrossDoc-Clinical-Validator — Multi-Source Coding Validation | Parallel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Source+Code+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --teal: #14b8a6;
+            --teal-glow: rgba(20, 184, 166, 0.3);
+            --indigo: #818cf8;
+            --rose: #fb7185;
+            --amber: #fbbf24;
+            --sky: #38bdf8;
+            --lime: #a3e635;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --bg-dark: #040810;
+            --bg-card: #0b1120;
+            --bg-elevated: #131b2e;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #1c2640;
+            --gradient: linear-gradient(135deg, #14b8a6 0%, #818cf8 50%, #fb7185 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(ellipse at 15% 85%, rgba(20, 184, 166, 0.07) 0%, transparent 50%),
+                radial-gradient(ellipse at 85% 15%, rgba(129, 140, 248, 0.06) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(251, 113, 133, 0.03) 0%, transparent 55%);
+        }
+
+        .header {
+            background: rgba(11, 17, 32, 0.88);
+            border-bottom: 1px solid var(--border);
+            padding: 0.6rem 1.75rem;
+            position: sticky; top: 0; z-index: 100;
+            backdrop-filter: blur(22px);
+        }
+        .header-inner { max-width: 1700px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+
+        .logo { display: flex; align-items: center; gap: 0.7rem; }
+        .logo-icon { width: 40px; height: 40px; background: var(--gradient); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.15rem; position: relative; }
+        .logo-icon::after { content: ''; position: absolute; inset: -3px; background: var(--gradient); border-radius: 13px; z-index: -1; opacity: 0.4; filter: blur(10px); }
+        .logo-text { font-size: 1.25rem; font-weight: 800; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .logo-sub { font-size: 0.52rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2.5px; }
+
+        .badges { display: flex; gap: 0.3rem; flex-wrap: wrap; }
+        .badge { background: var(--bg-card); border: 1px solid var(--border); padding: 0.25rem 0.6rem; border-radius: 5px; font-size: 0.58rem; color: var(--text-secondary); font-family: 'Source Code Pro', monospace; }
+        .badge.live { background: rgba(20, 184, 166, 0.12); border-color: var(--teal); color: var(--teal); }
+        .badge.live::before { content: ''; display: inline-block; width: 5px; height: 5px; background: var(--teal); border-radius: 50%; margin-right: 4px; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%,100%{opacity:1}50%{opacity:0.3} }
+
+        .main { max-width: 1700px; margin: 0 auto; padding: 1.15rem 1.75rem; }
+        .hero { text-align: center; margin-bottom: 1.15rem; }
+        .hero h1 { font-size: 1.85rem; font-weight: 800; background: var(--gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 0.25rem; }
+        .hero p { color: var(--text-secondary); font-size: 0.88rem; max-width: 750px; margin: 0 auto; }
+
+        /* Top stats */
+        .top-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; margin-bottom: 1.15rem; }
+        .top-stat { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem; text-align: center; }
+        .top-stat-val { font-size: 1.25rem; font-weight: 800; font-family: 'Source Code Pro', monospace; }
+        .top-stat-val.teal { color: var(--teal); }
+        .top-stat-val.indigo { color: var(--indigo); }
+        .top-stat-val.rose { color: var(--rose); }
+        .top-stat-val.amber { color: var(--amber); }
+        .top-stat-val.green { color: var(--success); }
+        .top-stat-lbl { font-size: 0.58rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 0.1rem; }
+
+        @media (max-width: 900px) { .top-stats { grid-template-columns: repeat(3, 1fr); } }
+
+        .workspace { display: grid; grid-template-columns: 340px 1fr; gap: 1.15rem; }
+        @media (max-width: 1200px) { .workspace { grid-template-columns: 1fr; } }
+
+        .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+        .card-header { padding: 0.8rem 1.1rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, rgba(19,27,46,0.5) 0%, transparent 100%); }
+        .card-title { font-size: 0.82rem; font-weight: 700; display: flex; align-items: center; gap: 0.45rem; }
+        .card-body { padding: 1.1rem; }
+
+        /* Document Sources */
+        .doc-list { display: flex; flex-direction: column; gap: 0.5rem; }
+
+        .doc-item {
+            background: var(--bg-elevated);
+            border-radius: 10px;
+            padding: 0.75rem;
+            border-left: 3px solid var(--border);
+            cursor: pointer;
+            transition: all 0.25s;
+            position: relative;
+        }
+        .doc-item:hover { border-left-color: var(--teal); }
+        .doc-item.active { border-left-color: var(--teal); background: rgba(20, 184, 166, 0.06); }
+        .doc-item.processed { border-left-color: var(--success); }
+        .doc-item.warning { border-left-color: var(--amber); }
+
+        .doc-icon { font-size: 1.1rem; margin-right: 0.4rem; }
+        .doc-name { font-size: 0.78rem; font-weight: 600; display: flex; align-items: center; }
+        .doc-meta { font-size: 0.62rem; color: var(--text-muted); margin-top: 0.15rem; font-family: 'Source Code Pro', monospace; }
+
+        .doc-status {
+            position: absolute;
+            top: 0.6rem; right: 0.6rem;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: var(--border);
+        }
+        .doc-item.processed .doc-status { background: var(--success); }
+        .doc-item.warning .doc-status { background: var(--amber); }
+
+        .run-btn {
+            width: 100%;
+            padding: 0.8rem;
+            background: var(--gradient);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 0.75rem;
+            display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+        }
+        .run-btn:hover { opacity: 0.9; transform: translateY(-1px); box-shadow: 0 8px 30px var(--teal-glow); }
+
+        .reset-btn {
+            width: 100%;
+            padding: 0.6rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.75rem;
+            cursor: pointer;
+            margin-top: 0.4rem;
+        }
+        .reset-btn:hover { border-color: var(--teal); color: var(--text-primary); }
+
+        /* Right side */
+        .right-panel { display: flex; flex-direction: column; gap: 1rem; }
+
+        /* Cross-ref Matrix */
+        .matrix-container { overflow-x: auto; }
+
+        .matrix {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 2px;
+            font-size: 0.68rem;
+        }
+
+        .matrix th {
+            background: var(--bg-elevated);
+            padding: 0.5rem 0.4rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-align: center;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+
+        .matrix th.row-header { text-align: left; min-width: 120px; }
+
+        .matrix td {
+            padding: 0.45rem;
+            text-align: center;
+            border-radius: 4px;
+            font-family: 'Source Code Pro', monospace;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .matrix td.match { background: rgba(34, 197, 94, 0.15); color: var(--success); }
+        .matrix td.partial { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+        .matrix td.miss { background: rgba(239, 68, 68, 0.12); color: var(--danger); }
+        .matrix td.na { background: var(--bg-dark); color: var(--text-muted); }
+        .matrix td.row-label {
+            text-align: left;
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            font-weight: 600;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        /* Findings */
+        .findings-list { display: flex; flex-direction: column; gap: 0.5rem; max-height: 380px; overflow-y: auto; }
+
+        .finding {
+            background: var(--bg-elevated);
+            border-radius: 10px;
+            padding: 0.8rem;
+            border-left: 3px solid var(--border);
+            animation: fadeUp 0.3s ease;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .finding.critical { border-left-color: var(--danger); }
+        .finding.improvement { border-left-color: var(--amber); }
+        .finding.confirmed { border-left-color: var(--success); }
+
+        .finding-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; }
+        .finding-type {
+            font-size: 0.62rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 0.15rem 0.4rem;
+            border-radius: 3px;
+        }
+        .finding.critical .finding-type { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+        .finding.improvement .finding-type { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+        .finding.confirmed .finding-type { background: rgba(34, 197, 94, 0.15); color: var(--success); }
+
+        .finding-impact {
+            font-size: 0.62rem;
+            color: var(--text-muted);
+            font-family: 'Source Code Pro', monospace;
+        }
+
+        .finding-title { font-size: 0.78rem; font-weight: 600; margin-bottom: 0.25rem; }
+        .finding-desc { font-size: 0.68rem; color: var(--text-secondary); line-height: 1.5; }
+
+        .finding-sources {
+            display: flex; gap: 0.25rem; margin-top: 0.4rem; flex-wrap: wrap;
+        }
+
+        .source-tag {
+            font-size: 0.58rem;
+            padding: 0.15rem 0.4rem;
+            border-radius: 3px;
+            font-family: 'Source Code Pro', monospace;
+        }
+        .source-tag.obs { background: rgba(56, 189, 248, 0.15); color: var(--sky); }
+        .source-tag.bio { background: rgba(163, 230, 53, 0.15); color: var(--lime); }
+        .source-tag.img { background: rgba(129, 140, 248, 0.15); color: var(--indigo); }
+        .source-tag.crh { background: rgba(20, 184, 166, 0.15); color: var(--teal); }
+        .source-tag.courrier { background: rgba(251, 113, 133, 0.15); color: var(--rose); }
+
+        /* Completeness Bar */
+        .completeness { margin-top: 0.75rem; }
+        .completeness-header { display: flex; justify-content: space-between; margin-bottom: 0.4rem; }
+        .completeness-label { font-size: 0.72rem; font-weight: 600; }
+        .completeness-value { font-size: 0.72rem; font-weight: 700; font-family: 'Source Code Pro', monospace; color: var(--teal); }
+
+        .completeness-track {
+            height: 10px;
+            background: var(--bg-dark);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        .completeness-fill {
+            height: 100%;
+            background: var(--gradient);
+            border-radius: 5px;
+            transition: width 1s ease;
+        }
+
+        /* Processing overlay */
+        .overlay {
+            position: fixed; inset: 0;
+            background: rgba(4, 8, 16, 0.96);
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 1000;
+        }
+        .overlay.active { display: flex; }
+
+        .doc-anim {
+            display: flex; gap: 12px; margin-bottom: 1.5rem;
+        }
+        .doc-anim-item {
+            width: 50px; height: 65px;
+            border-radius: 6px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+            animation: docFloat 1.5s ease-in-out infinite;
+        }
+        .doc-anim-item:nth-child(1) { background: rgba(56, 189, 248, 0.2); animation-delay: 0s; }
+        .doc-anim-item:nth-child(2) { background: rgba(163, 230, 53, 0.2); animation-delay: 0.2s; }
+        .doc-anim-item:nth-child(3) { background: rgba(129, 140, 248, 0.2); animation-delay: 0.4s; }
+        .doc-anim-item:nth-child(4) { background: rgba(20, 184, 166, 0.2); animation-delay: 0.6s; }
+        .doc-anim-item:nth-child(5) { background: rgba(251, 113, 133, 0.2); animation-delay: 0.8s; }
+
+        @keyframes docFloat {
+            0%,100% { transform: translateY(0); opacity: 0.5; }
+            50% { transform: translateY(-12px); opacity: 1; }
+        }
+
+        .overlay-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 0.35rem; }
+        .overlay-stage { font-size: 0.78rem; color: var(--text-muted); font-family: 'Source Code Pro', monospace; margin-bottom: 1.15rem; }
+        .progress-track { width: 250px; height: 4px; background: var(--bg-elevated); border-radius: 2px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--gradient); width: 0%; transition: width 0.3s; }
+
+        .toast {
+            position: fixed; bottom: 1.25rem; right: 1.25rem;
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 10px; padding: 0.7rem 1rem;
+            display: flex; align-items: center; gap: 0.5rem;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+            transform: translateY(80px); opacity: 0;
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast-title { font-size: 0.78rem; font-weight: 600; }
+        .toast-msg { font-size: 0.62rem; color: var(--text-muted); }
+
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-inner">
+            <div class="logo">
+                <div class="logo-icon">🔗</div>
+                <div>
+                    <div class="logo-text">CrossDoc-Clinical-Validator</div>
+                    <div class="logo-sub">Parallel — Multi-Source Coding QA</div>
+                </div>
+            </div>
+            <div class="badges">
+                <span class="badge live">Validation Active</span>
+                <span class="badge">Multi-Source Cross-Ref</span>
+                <span class="badge">Missed Code Detection</span>
+                <span class="badge">PMSI Quality Assurance</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="hero">
+            <h1>🔍 Multi-Source Clinical Validation</h1>
+            <p>Cross-reference observations, lab results, imaging, discharge letters & courriers to validate coding completeness and flag missed diagnoses</p>
+        </div>
+
+        <div class="top-stats">
+            <div class="top-stat">
+                <div class="top-stat-val teal" id="statSources">—</div>
+                <div class="top-stat-lbl">Sources Analyzed</div>
+            </div>
+            <div class="top-stat">
+                <div class="top-stat-val indigo" id="statEntities">—</div>
+                <div class="top-stat-lbl">Entities Found</div>
+            </div>
+            <div class="top-stat">
+                <div class="top-stat-val green" id="statConfirmed">—</div>
+                <div class="top-stat-lbl">Codes Confirmed</div>
+            </div>
+            <div class="top-stat">
+                <div class="top-stat-val amber" id="statMissed">—</div>
+                <div class="top-stat-lbl">Missed Codes</div>
+            </div>
+            <div class="top-stat">
+                <div class="top-stat-val rose" id="statCompleteness">—</div>
+                <div class="top-stat-lbl">Completeness</div>
+            </div>
+        </div>
+
+        <div class="workspace">
+            <!-- Left: Documents -->
+            <div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📁 Patient Dossier Sources</h3>
+                        <span style="font-size:0.6rem;color:var(--text-muted);font-family:'Source Code Pro'">SEJ-2026-05122</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="doc-list" id="docList">
+                            <div class="doc-item" id="doc0">
+                                <div class="doc-name"><span class="doc-icon">📝</span> Observations médicales</div>
+                                <div class="doc-meta">12 notes • 05/03 → 15/03/2026</div>
+                                <div class="doc-status"></div>
+                            </div>
+                            <div class="doc-item" id="doc1">
+                                <div class="doc-name"><span class="doc-icon">🧪</span> Résultats biologiques</div>
+                                <div class="doc-meta">8 analyses • NFS, iono, BNP, HbA1c</div>
+                                <div class="doc-status"></div>
+                            </div>
+                            <div class="doc-item" id="doc2">
+                                <div class="doc-name"><span class="doc-icon">📷</span> Imagerie (CR)</div>
+                                <div class="doc-meta">3 CR • Radio thorax, ETT, scanner</div>
+                                <div class="doc-status"></div>
+                            </div>
+                            <div class="doc-item" id="doc3">
+                                <div class="doc-name"><span class="doc-icon">📋</span> Compte rendu d'hospit.</div>
+                                <div class="doc-meta">CRH signé Dr. Martin • 15/03/2026</div>
+                                <div class="doc-status"></div>
+                            </div>
+                            <div class="doc-item" id="doc4">
+                                <div class="doc-name"><span class="doc-icon">✉️</span> Courrier de sortie</div>
+                                <div class="doc-meta">Adressé au Dr. Bernard (MT)</div>
+                                <div class="doc-status"></div>
+                            </div>
+                        </div>
+
+                        <button class="run-btn" onclick="runValidation()">🔍 Cross-Reference & Validate</button>
+                        <button class="reset-btn" onclick="resetAll()">🔄 Reset</button>
+                    </div>
+                </div>
+
+                <!-- Completeness -->
+                <div class="card" style="margin-top: 0.85rem;">
+                    <div class="card-header">
+                        <h3 class="card-title">📊 Coding Completeness</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="completeness">
+                            <div class="completeness-header">
+                                <span class="completeness-label">Initial Coding</span>
+                                <span class="completeness-value" id="initScore">—</span>
+                            </div>
+                            <div class="completeness-track">
+                                <div class="completeness-fill" id="initBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div class="completeness" style="margin-top: 0.65rem;">
+                            <div class="completeness-header">
+                                <span class="completeness-label">After Validation</span>
+                                <span class="completeness-value" id="postScore" style="color: var(--success)">—</span>
+                            </div>
+                            <div class="completeness-track">
+                                <div class="completeness-fill" id="postBar" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Results -->
+            <div class="right-panel">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🔗 Cross-Reference Matrix</h3>
+                        <span style="font-size:0.6rem;color:var(--text-muted)">Code × Source validation</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="matrix-container" id="matrixContainer">
+                            <div style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:2rem;">
+                                Run validation to see cross-reference matrix
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🚨 Validation Findings</h3>
+                        <span style="font-size:0.6rem;color:var(--text-muted)" id="findingsCount">0 findings</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="findings-list" id="findingsList">
+                            <div style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:2rem;">
+                                Findings will appear after cross-referencing
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="overlay" id="overlay">
+        <div class="doc-anim">
+            <div class="doc-anim-item">📝</div>
+            <div class="doc-anim-item">🧪</div>
+            <div class="doc-anim-item">📷</div>
+            <div class="doc-anim-item">📋</div>
+            <div class="doc-anim-item">✉️</div>
+        </div>
+        <div class="overlay-title">Cross-Referencing Documents</div>
+        <div class="overlay-stage" id="overlayStage">Reading observations...</div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div class="toast" id="toast">
+        <span style="font-size:1.1rem" id="toastIcon">✅</span>
+        <div>
+            <div class="toast-title" id="toastTitle">Done</div>
+            <div class="toast-msg" id="toastMsg">Complete</div>
+        </div>
+    </div>
+
+    <script>
+        const matrixData = {
+            codes: [
+                { code: 'I50.0', desc: 'Insuff. cardiaque', obs: 'match', bio: 'match', img: 'match', crh: 'match', courrier: 'match' },
+                { code: 'I42.0', desc: 'Cardiomyopathie', obs: 'partial', bio: 'na', img: 'match', crh: 'match', courrier: 'match' },
+                { code: 'E11.65', desc: 'Diabète T2', obs: 'match', bio: 'match', img: 'na', crh: 'match', courrier: 'match' },
+                { code: 'N18.3', desc: 'IRC stade 3', obs: 'partial', bio: 'match', img: 'na', crh: 'match', courrier: 'miss' },
+                { code: 'I10', desc: 'HTA', obs: 'match', bio: 'na', img: 'na', crh: 'match', courrier: 'match' },
+                { code: 'E44.0', desc: 'Dénutrition', obs: 'match', bio: 'match', img: 'na', crh: 'miss', courrier: 'miss' },
+                { code: 'J96.0', desc: 'Insuff. resp. aiguë', obs: 'match', bio: 'match', img: 'match', crh: 'miss', courrier: 'miss' },
+                { code: 'E87.1', desc: 'Hyponatrémie', obs: 'miss', bio: 'match', img: 'na', crh: 'miss', courrier: 'miss' },
+            ],
+            sources: ['Obs.', 'Bio.', 'Imagerie', 'CRH', 'Courrier']
+        };
+
+        const findings = [
+            { type: 'critical', title: 'Missed: E44.0 — Dénutrition protéino-calorique', desc: 'Albumine 26 g/L (bio J3) + perte de poids 7kg/3mois (obs. J1) + IMC 17.8 — critères phénotypiques + étiologiques présents mais code absent du CRH et courrier.', impact: 'GHM +1 sévérité', sources: ['bio', 'obs'] },
+            { type: 'critical', title: 'Missed: J96.0 — Insuffisance respiratoire aiguë', desc: 'SpO2 84% AA (obs. J1) + PaO2 54 mmHg (bio J1) + O2 6L nécessaire → IRA documentée en observations et biologie mais non codée.', impact: 'GHM + CMA', sources: ['obs', 'bio', 'img'] },
+            { type: 'critical', title: 'Missed: E87.1 — Hyponatrémie', desc: 'Na+ 128 mmol/L à J2 (biologie), corrigée à 136 à J8. Hyponatrémie modérée non mentionnée en observations ni codée.', impact: 'DAS manquant', sources: ['bio'] },
+            { type: 'improvement', title: 'Incomplete: N18.3 absent du courrier de sortie', desc: 'IRC stade 3 codée dans le CRH mais absente du courrier de sortie au médecin traitant — risque de perte de suivi.', impact: 'Qualité dossier', sources: ['crh', 'courrier'] },
+            { type: 'improvement', title: 'Temporal flag: I42.0 — Source partielle observations', desc: 'Cardiomyopathie mentionnée comme antécédent (obs. J1) mais confirmée active par ETT (FEVG 30%). Croisement imagerie requis.', impact: 'Contextualisation', sources: ['obs', 'img'] },
+            { type: 'confirmed', title: 'Confirmed: I50.0 — Insuff. cardiaque congestive', desc: 'Présente dans les 5 sources : dyspnée (obs.), BNP 2800 (bio), surcharge (radio), DP dans CRH et courrier.', impact: 'DP validé ✓', sources: ['obs', 'bio', 'img', 'crh', 'courrier'] },
+            { type: 'confirmed', title: 'Confirmed: E11.65 — Diabète T2 déséquilibré', desc: 'Antécédent (obs.) + HbA1c 9.4% (bio) + traitement ajusté (CRH + courrier).', impact: 'DAS validé ✓', sources: ['obs', 'bio', 'crh', 'courrier'] },
+            { type: 'confirmed', title: 'Confirmed: I10 — HTA', desc: 'Mentionnée dans observations, CRH et courrier. Pas de test biologique direct attendu.', impact: 'DAS validé ✓', sources: ['obs', 'crh', 'courrier'] },
+        ];
+
+        async function runValidation() {
+            const overlay = document.getElementById('overlay');
+            const bar = document.getElementById('progressFill');
+            const stage = document.getElementById('overlayStage');
+            overlay.classList.add('active');
+
+            const stages = [
+                'Reading observations médicales (12 notes)...',
+                'Parsing résultats biologiques...',
+                'Analyzing compte-rendus imagerie...',
+                'Extracting entities from CRH...',
+                'Processing courrier de sortie...',
+                'Building entity-document matrix...',
+                'Cross-referencing across sources...',
+                'Detecting missed codes...',
+                'Computing completeness score...'
+            ];
+
+            let progress = 0;
+            let si = 0;
+
+            // Animate docs
+            const docIds = ['doc0','doc1','doc2','doc3','doc4'];
+            let docIdx = 0;
+
+            await new Promise(resolve => {
+                const iv = setInterval(() => {
+                    progress += Math.random() * 12 + 5;
+                    if (progress > 100) progress = 100;
+                    bar.style.width = progress + '%';
+
+                    const ns = Math.floor((progress / 100) * stages.length);
+                    if (ns !== si && ns < stages.length) { si = ns; stage.textContent = stages[si]; }
+
+                    // Mark docs as processed
+                    const newDoc = Math.floor((progress / 100) * 5);
+                    while (docIdx < newDoc && docIdx < 5) {
+                        document.getElementById(docIds[docIdx]).classList.add('processed');
+                        docIdx++;
+                    }
+
+                    if (progress >= 100) { clearInterval(iv); setTimeout(resolve, 300); }
+                }, 100);
+            });
+
+            overlay.classList.remove('active');
+            bar.style.width = '0%';
+
+            // Mark last docs
+            docIds.forEach(id => document.getElementById(id).classList.add('processed'));
+            document.getElementById('doc3').classList.add('warning');
+            document.getElementById('doc4').classList.add('warning');
+
+            // Update stats
+            document.getElementById('statSources').textContent = '5';
+            document.getElementById('statEntities').textContent = '34';
+            document.getElementById('statConfirmed').textContent = '5';
+            document.getElementById('statMissed').textContent = '3';
+            document.getElementById('statCompleteness').textContent = '62%→100%';
+
+            // Render matrix
+            renderMatrix();
+
+            // Completeness bars
+            document.getElementById('initScore').textContent = '62%';
+            document.getElementById('initBar').style.width = '62%';
+            await sleep(300);
+            document.getElementById('postScore').textContent = '100%';
+            document.getElementById('postBar').style.width = '100%';
+
+            // Render findings
+            const list = document.getElementById('findingsList');
+            list.innerHTML = '';
+
+            for (let i = 0; i < findings.length; i++) {
+                await sleep(150);
+                const f = findings[i];
+                const el = document.createElement('div');
+                el.className = `finding ${f.type}`;
+
+                const sourceMap = { obs: 'Observations', bio: 'Biologie', img: 'Imagerie', crh: 'CRH', courrier: 'Courrier' };
+                const sourceTags = f.sources.map(s => `<span class="source-tag ${s}">${sourceMap[s]}</span>`).join('');
+
+                el.innerHTML = `
+                    <div class="finding-header">
+                        <span class="finding-type">${f.type === 'critical' ? '🚨 MISSED CODE' : f.type === 'improvement' ? '⚠️ IMPROVEMENT' : '✅ CONFIRMED'}</span>
+                        <span class="finding-impact">${f.impact}</span>
+                    </div>
+                    <div class="finding-title">${f.title}</div>
+                    <div class="finding-desc">${f.desc}</div>
+                    <div class="finding-sources">${sourceTags}</div>
+                `;
+                list.appendChild(el);
+            }
+
+            document.getElementById('findingsCount').textContent = `${findings.length} findings`;
+            showToast('✅ Validation Complete', '3 missed codes detected, 5 confirmed');
+        }
+
+        function renderMatrix() {
+            const c = document.getElementById('matrixContainer');
+            const symbols = { match: '✓', partial: '◐', miss: '✗', na: '—' };
+
+            let html = '<table class="matrix"><thead><tr><th class="row-header">Code</th>';
+            matrixData.sources.forEach(s => { html += `<th>${s}</th>`; });
+            html += '</tr></thead><tbody>';
+
+            matrixData.codes.forEach(row => {
+                html += `<tr><td class="row-label">${row.code} <span style="font-weight:400;color:var(--text-muted);font-size:0.6rem">${row.desc}</span></td>`;
+                ['obs','bio','img','crh','courrier'].forEach(key => {
+                    const v = row[key];
+                    html += `<td class="${v}">${symbols[v]}</td>`;
+                });
+                html += '</tr>';
+            });
+
+            html += '</tbody></table>';
+            c.innerHTML = html;
+        }
+
+        function resetAll() {
+            ['doc0','doc1','doc2','doc3','doc4'].forEach(id => {
+                document.getElementById(id).className = 'doc-item';
+            });
+            document.getElementById('matrixContainer').innerHTML = '<div style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:2rem;">Run validation to see cross-reference matrix</div>';
+            document.getElementById('findingsList').innerHTML = '<div style="color:var(--text-muted);font-size:0.8rem;text-align:center;padding:2rem;">Findings will appear after cross-referencing</div>';
+            document.getElementById('findingsCount').textContent = '0 findings';
+            ['statSources','statEntities','statConfirmed','statMissed','statCompleteness'].forEach(id => document.getElementById(id).textContent = '—');
+            document.getElementById('initScore').textContent = '—';
+            document.getElementById('postScore').textContent = '—';
+            document.getElementById('initBar').style.width = '0%';
+            document.getElementById('postBar').style.width = '0%';
+            showToast('🔄 Reset', 'Validation cleared');
+        }
+
+        function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+        function showToast(title, msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastMsg').textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2800);
+        }
+    </script>
+</body>
+</html>
